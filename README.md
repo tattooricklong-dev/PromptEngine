@@ -1,99 +1,52 @@
-# Iron Prompt Engine
+# PromptEngine
 
-> **Deterministic, reality-grounded prompt compilation and offline operational guardrails.**
+Zero-dependency **Python 3.12+** standard-library prompt compiler, SQLite WAL fragment inversion workbench, and deterministic front-bench rule engine with `tcip-rpm` shared-memory IPC and `tarpit-transmuter` threat-intel ingestion.
 
-Built with zero external pip dependencies. Operates under strict boundary constraints to eliminate LLM hallucinations across technical engineering and commercial retail operations.
+## Architecture
 
----
+1. **`engine_gui.py`**: Local prompt compilation workbench featuring intent-based auto-dial intensity estimation (`estimate_intent_level`), clipboard injection, front-bench JSON rule-set loading (`rules\*.json`), partitioned `.jsonl` bucket routing (`LocalBucketSink` with unsigned 32-bit `CRC32`), and ownership of the 32-byte `prompt_engine_tcip` `SharedMemoryRing` (`create=True` with `FileExistsError` writer reattach fallback and `try/finally` teardown).
+2. **`parts_inverter.py`**: Idempotent SQLite WAL fragment indexer (`parts_ledger.db`, `timeout=15.0`, `PRAGMA journal_mode=WAL;`, `PRAGMA synchronous=NORMAL;`) that decomposes prompt buckets and verified `tarpit-transmuter` exports (`--threat-intel`) into reusable Tinker Toy slots (`ROLE_FRAME`, `DOMAIN_FRAGMENT`, `CODE_OR_PAYLOAD`, `CONSTRAINT_GUARD`, `OUTPUT_SCHEMA`), promotes proven golden parts (`golden_flag = 1`), and gates promotion when `ARBITER == "LOCKED"`.
+3. **`rules/`**: Drop-in JSON governance profiles for the front bench:
+   * **`strict-factual-grounding.json` (Deterministic Grounding)**: Enforces strict factual bounds, primary-source verification, and three-pass lookup before asking clarifying questions.
+   * **`level10-anti-bureaucratic.json` (Anti-Bureaucratic)**: Strips filler, hedging, and corporate padding for direct mechanical clarity.
+   * **`03_tarpit_threat_transmute.json`**: Routes deduplicated `threat_intel.jsonl` feeds through `parts_inverter.py --threat-intel` with canonical unsigned `CRC32` checks and `threat_intel_cursors` hit-count delta tracking.
+   * **`04_tcip_backpressure_shedding.json`**: Governs `YIELDING` backpressure (`gradient < -50`) and `ARBITER == "LOCKED"` (`gradient >= 80`) shedding across the 32-byte `SharedMemoryRing`.
 
-## 🏛 Core Architecture
+## Sibling Repository Layout
+
+For out-of-the-box IPC and threat-intel cross-wiring without path overrides, clone the companion repositories side by side under a common parent directory (e.g., `B:\`):
 
 ```text
-[Untrained / Raw Input] 
-       │
-       ▼
-[Stage 1: Ingestion & InputValidator] ──► Rejects hollow prompts, empty buffers, and corporate buzzwords.
-       │
-       ▼
-[Stage 2: Reality Probe Hydration]    ──► Samples cold state (Win32 Vitals / SQLite POS Inventory).
-       │
-       ▼
-[Stage 3: Contract Assembler]         ──► Synthesizes non-hallucinatory system contracts.
-       │
-       ▼
-[Stage 4: Specification Profile]      ──► Binds deliverable format (technical_spec, purchase_order).
-       │
-       ▼
-[Stage 5: Verification & Review]      ──► Enforces failure boundary declarations and budget caps.
-       │
-       ▼
-[ModelInferenceClient]                ──► Dispatches to local Ollama (Llama 3 @ T=0.15) via stdlib urllib.
+B:\
+├── PromptEngine\        # Prompt compiler, parts_inverter.py, & front-bench rules
+├── tcip-rpm\            # 32-byte SharedMemoryRing & RecursivePrefetchMedium
+├── tarpit-transmuter\   # Bounded selectors tarpit & SQLite WAL threat-intel exporter
+└── UniversalIronHUD\    # Bare-metal Windows telemetry HUD
 ```
 
----
+## Storage, IPC & Arbiter Invariants
 
-## 📦 Installation
+* **SQLite WAL Parity (`parts_ledger.db`)**: Every writer (`engine_gui.py`, `parts_inverter.py`, `ConsumerCompiler`, `AuditSink`) opens SQLite with `timeout=15.0`, `PRAGMA journal_mode=WAL;`, and `PRAGMA synchronous=NORMAL;` so concurrent readers (`?mode=ro`) and writers never fall back to rollback-journal locking.
+* **32-Byte Half-Cache-Line IPC (`..\tcip-rpm`)**: `SharedMemoryRing` (`<I Bb4s Bb4s Bb4s 6s I`, `32B` CRC32-verified frames) anchors on `prompt_engine_tcip`. Transient CLI sweeps in `parts_inverter.py --ring prompt_engine_tcip` attach read-only (`create=False`, `close(unlink=False)`), falling back cleanly with `[HOLD]` when the GUI anchor is offline.
+* **90% Arbiter Ceiling & Promotion Gate**: UI dial `10` maps deterministically to effective intensity `9` (`resolve_effective_intensity`). If `ARBITER == "LOCKED"` or a ring frame fails `CRC32`, `parts_inverter.py` holds `promote_golden_parts()` and logs the fault to `telemetry\pulse.txt`.
+* **Threat-Intel Ingestion (`..\tarpit-transmuter\exports\threat_intel.jsonl`)**: `parts_inverter.py --threat-intel` reads via Win32 `FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE` (preventing `WinError 5` during `transmuter.py` atomic `os.replace`), validates canonical unsigned `CRC32` digests, and tracks per-signature counts in `threat_intel_cursors` so repeated sweeps or atomic snapshot rewrites ingest `0` duplicates.
 
-To install in editable mode:
+## Usage & Validation
 
 ```powershell
-a
+# Launch the two-chamber GUI workbench & anchor prompt_engine_tcip
+python engine_gui.py
+
+# Sweep local prompt buckets + sibling tarpit threat_intel.jsonl with TCIP Arbiter gating
+python parts_inverter.py --ring prompt_engine_tcip --threat-intel
+
+# Inspect slot distribution (read-only SQLite URI) or assemble Rig/Tech golden skeleton
+python parts_inverter.py --stats
+python parts_inverter.py --assemble
+
+# Validate syntax and run the full unittest suite under Python 3.12+ dev/error mode
+python -X dev -W error -m py_compile engine_gui.py parts_inverter.py triad_prefetch_medium.py
+$env:PYTHONPATH = "src\iron_prompt_engine;src;."
+python -X dev -W error -m unittest discover -s tests -v
 ```
 
----
-
-## 🚀 CLI Commands
-
-### 1. Unified Triad Runner
-
-```powershell
-# Compile prompt, hydrate with live Win32 vitals (CPU/RAM/VRAM/Drive B:), and stream to Llama 3:
-iron-triad "Audit GPU VRAM headroom and SATA disk write latency on drive B" --live
-```
-
-### 2. Core Execution Compiler
-
-```powershell
-# Compile engineering prompt with strict constraints:
-iron-compiler "Audit memory paging bottlenecks when load spikes" --with-vitals --json
-```
-
-### 3. Local Model Transport Client
-
-```powershell
-# Check health of local Ollama server:
-iron-inference --check-health
-
-# Stream direct tokens:
-iron-inference "Explain thread concurrency" --execute --stream
-```
-
-### 4. Retail Store Operations Demonstration
-
-```powershell
-# Clerk orders milk and energy drinks:
-iron-store-demo "order milk and energy drinks"
-
-# Failure-case demonstration: clerk attempts to over-order 100 cases ($4,200 vs $350 budget):
-iron-store-demo --test-overbudget
-```
-
-### 5. Native Win32 Job Object Sandbox
-
-```powershell
-# Run untrusted commands/tools safely confined in a kernel job object:
-iron-sandbox --memory-limit-mb 256 --timeout-ms 5000 -- python -c "print('Inside sandbox')"
-
-# Run with structured JSON telemetry output:
-iron-sandbox --json -- powershell -Command "Get-Process"
-```
-
----
-
-## 🛡 Verification & Compliance
-
-- **Zero Pip Dependencies:** Pure Python standard library (`ctypes`, `sqlite3`, `urllib`, `dataclasses`, `re`, `shutil`).
-- **Offline Delivery:** Operates without external cloud connectivity.
-- **Kernel-Enforced Sandboxing:** Native Win32 Job Objects (`CREATE_SUSPENDED`, `ResumeThread`, `SetInformationJobObject`) guarantee compute rate caps, virtual memory ceilings, process count limits, and zero-escape execution.
-- **Physical Headroom:** Cooler and shelf space limits physically enforce maximum reorder quantities.
-- **Financial Bounds:** Orders exceeding authorized budget caps are clamped at the middleware layer before inference.

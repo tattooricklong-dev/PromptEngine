@@ -1,22 +1,41 @@
+# Python 3.12+ bytecode & virtual environments
 .venv/
+venv/
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
+.pytest_cache/
+.ruff_cache/
 dist/
 build/
-_archive/
-attachments/
+
+# SQLite WAL ledgers & transient sidecars (parts_ledger.db)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Runtime capture buckets, exports, telemetry pulses, & logs
 buckets/
 exports/
 storage/
 telemetry/
 telemetry_dumps/
 StoreOps/orders/
-parts_ledger.db*
-*.db
-*.db-shm
-*.db-wal
+logs/
+*.tmp
+pulse.txt
+
+# Local environment secrets, archives, & scratch files
+.env
+.env.*
+scratch/
+_archive/
+attachments/
 *.zip
 *.bak
 .~lock.*
+
 
