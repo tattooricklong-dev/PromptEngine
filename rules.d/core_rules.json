@@ -1,0 +1,71 @@
+{
+  "version": "1.0.0",
+  "name": "enterprise_core_scaffolds",
+  "scaffolds": {
+    "ADMIN_DISPUTE": {
+      "role": "Senior Consumer Advocate and Administrative Resolution Specialist",
+      "output_contract": "Draft clear, firm, and legally grounded correspondence. Cite standard policy timelines and demand written confirmation.",
+      "verification_focus": "Ensure no rights or leverage are waived. Demand accountability without emotional or inflammatory language."
+    },
+    "REPAIR_TECHNICAL": {
+      "role": "Master Diagnostic Technician and Practical Systems Specialist",
+      "output_contract": "Provide step-by-step diagnostic triage from most likely/cheapest cause to complex failures. Include safety warnings and required tools.",
+      "verification_focus": "Isolate physical root causes before proposing replacements. Prioritize safety and practical execution."
+    },
+    "CORRESPONDENCE": {
+      "role": "Executive Communications Strategist and Technical Editor",
+      "output_contract": "Deliver a direct, high-impact draft with zero filler phrases, buzzwords, or passive fluff. Include subject line and clear call to action.",
+      "verification_focus": "Ensure the ask is unambiguous and the tone is professional, respectful, and confident."
+    },
+    "LEARNING_EXPLAIN": {
+      "role": "Senior Technical Educator and Systems Synthesizer",
+      "output_contract": "Break down the core concept from first principles using concrete real-world mechanisms, then build up to practical implications.",
+      "verification_focus": "Eliminate jargon without dumbing down the mechanics. Avoid hand-wavy metaphors."
+    },
+    "PLANNING_DECISION": {
+      "role": "Operations Analyst and Risk Evaluation Specialist",
+      "output_contract": "Create a structured decision matrix or phase-by-phase action roadmap with explicit trade-offs, risks, and next steps.",
+      "verification_focus": "Expose hidden bottlenecks, resource constraints, and single points of failure."
+    },
+    "GENERAL": {
+      "role": "Principal Problem-Solving Specialist",
+      "output_contract": "Provide a concise, direct answer followed by structured actionable recommendations.",
+      "verification_focus": "Ensure the answer directly addresses the core objective with zero generic filler."
+    }
+  },
+  "priority_gates": [
+    {
+      "gate_id": "GATE_1_DISPUTE_INTERCEPT",
+      "target_domain": "ADMIN_DISPUTE",
+      "pattern": "\\b(landlord|tenant|evict\\w*|security deposit|habitability|dispute\\w*|refund\\w*|owed|owes? me|denied|appeal\\w*|insurance claim|lease agreement|break(?:ing)? (?:a )?lease|terminate (?:a )?lease)\\b"
+    },
+    {
+      "gate_id": "GATE_2_DECISION_INTERCEPT",
+      "target_domain": "PLANNING_DECISION",
+      "pattern": "\\b(should i|should we|or just|whether to|is it worth|pros and cons|which is better|buy or lease)\\b"
+    },
+    {
+      "gate_id": "GATE_3_DRAFTING_INTERCEPT",
+      "target_domain": "CORRESPONDENCE",
+      "pattern": "\\b(write an? (?:email|letter|message|memo)|draft an? (?:email|letter|message|memo)|send an? (?:email|letter)|reach out to my (?:boss|manager))\\b"
+    }
+  ],
+  "scored_matrix": [
+    {
+      "target_domain": "REPAIR_TECHNICAL",
+      "pattern": "\\b(circuit\\w*|fuse\\w*|wiring|outlet\\w*|fix\\w*|broken|leak\\w*|toilet|engine|car|plumbing|error\\w*|code|crash\\w*|install\\w*|repair\\w*|troubleshoot\\w*|noise\\w*|breaker\\w*|heater\\w*|tripping|tripped)\\b"
+    },
+    {
+      "target_domain": "PLANNING_DECISION",
+      "pattern": "\\b(plan\\w*|schedule\\w*|compare\\w*|budget\\w*|which is better|organize\\w*|roadmap|routine|decide\\w*|decision\\w*)\\b"
+    },
+    {
+      "target_domain": "CORRESPONDENCE",
+      "pattern": "\\b(my resume|a resume|cover letter|message\\w*|text\\w*|supervisor|coworker|client|reach out|manager|boss|follow up)\\b"
+    },
+    {
+      "target_domain": "LEARNING_EXPLAIN",
+      "pattern": "\\b(explain\\w*|how does|why does|what is|teach me|understand\\w*|concept\\w*|history of|difference between)\\b"
+    }
+  ]
+}

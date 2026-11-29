@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iron-prompt-engine"
+version = "0.3.0"
+description = "Deterministic sub-millisecond IPC prompt compiler with zero-dependency audit logging."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "Rick Long" }
+]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Networking",
+    "Topic :: Security"
+]
+
+[project.scripts]
+iron-portal      = "iron_prompt_engine.single_door_slider:main"
+iron-compiler = "iron_prompt_engine.compiler:main"
+iron-inference = "iron_prompt_engine.client:main"
+iron-triad = "iron_prompt_engine.runner:main"
+iron-store-demo = "iron_prompt_engine.storeops.demo:main"
+iron-sterile = "iron_prompt_engine.sterile_supply_probe:main"
+iron-export = "iron_prompt_engine.exporters:main"
+iron-daemon = "iron_prompt_engine.daemon:main"
+iron-sandbox = "iron_prompt_engine.sandbox:main"
+iron-pipe-server = "iron_prompt_engine.pipe_daemon:main"
+iron-pipe-client = "iron_prompt_engine.pipe_client:main"
+iron-visualizer  = "iron_prompt_engine.audit_visualizer:main"
+iron-benchmark   = "iron_prompt_engine.benchmark_ipc:main"
+iron-stress      = "iron_prompt_engine.stress_test:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+iron_prompt_engine = ["rules.d/*.json"]
+

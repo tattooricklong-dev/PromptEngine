@@ -1,0 +1,51 @@
+{
+  "appliance_id": "IRON-EDGE-APPLIANCE-001",
+  "facility_id": "STORE-404-ROUTE-66",
+  "deployment_tier": "TIER_1_EDGE_MINI_PC",
+  "network": {
+    "listen_host": "127.0.0.1",
+    "listen_port": 8124,
+    "air_gapped_mode": true
+  },
+  "inference": {
+    "engine": "ollama",
+    "endpoint": "http://127.0.0.1:11434/api/generate",
+    "model": "llama3:8b-instruct-q4_K_M",
+    "temperature": 0.15,
+    "top_p": 0.9,
+    "request_timeout_sec": 30.0
+  },
+  "storeops": {
+    "enabled": true,
+    "default_order_budget_usd": 350.0,
+    "pos_db_path": "B:/PromptEngine/StoreOps/store_inventory.db",
+    "export_directory": "B:/PromptEngine/StoreOps/orders",
+    "auto_export_csv": true,
+    "auto_export_signed_sheet": true
+  },
+  "sterileops": {
+    "enabled": true,
+    "aami_st79_tray_weight_limit_lbs": 25.0,
+    "emergency_reserve_percentage": 10.0,
+    "clinical_db_path": "B:/PromptEngine/src/iron_prompt_engine/clinical_sterile_inventory.db",
+    "export_directory": "B:/PromptEngine/exports"
+  },
+  "sandbox": {
+    "enabled": true,
+    "default_memory_limit_mb": 512,
+    "default_cpu_percent": 80,
+    "default_timeout_ms": 15000,
+    "default_max_processes": 8,
+    "kill_on_close": true
+  },
+  "telemetry": {
+    "target_drive": "B:\\",
+    "async_disk_sink": {
+      "stream_file": "B:\\SysStalker2\\telemetry_stream.jsonl",
+      "batch_size": 50,
+      "flush_interval_sec": 1.0,
+      "max_queue_size": 10000,
+      "max_file_bytes": 52428800
+    }
+  }
+}

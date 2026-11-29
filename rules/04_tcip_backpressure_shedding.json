@@ -1,0 +1,46 @@
+{
+  "id": "04-tcip-backpressure-shedding",
+  "name": "04 TCIP Ring Backpressure & Arbiter Shedding",
+  "version": "1.0.0",
+  "description": "Front-bench Rig pipeline governing 32-byte SharedMemoryRing (tcip-rpm) telemetry, YIELDING descriptor backpressure, and ARBITER == LOCKED connection shedding across tcip_hook.py, lure_server.py, transmuter.py, and UniversalIronHUD.",
+  "author": "Rick Long",
+  "category": "behavior",
+  "license": "MIT",
+  "engine": ">=1.0.0",
+  "tier": "declarative",
+  "intensity": 9,
+  "mode": "rig",
+  "bench_slot": 4,
+  "bench_intent": "Demonstrates 32-byte SharedMemoryRing (tcip-rpm) governance, YIELDING backpressure, and ARBITER == LOCKED connection shedding across lure_server.py, transmuter.py, and UniversalIronHUD.",
+  "expected_hud_state": "BACKPRESSURE_YIELDING -> SHEDDING_ARBITER_LOCKED",
+  "pipeline_targets": [
+    "tcip_hook.py",
+    "lure_server.py",
+    "transmuter.py",
+    "snappable_iron_hud.py"
+  ],
+  "contributes": {
+    "rules": [
+      {
+        "id": "non-pinning-readonly-ring-poll",
+        "description": "Scope transient read_only SharedMemoryRing(create=False, read_only=True) polling with close(unlink=False) inside finally blocks so Windows CreateFileMappingW kernel sections are never pinned across host restarts."
+      },
+      {
+        "id": "win32-mutex-writer-serialization",
+        "description": "Sanitize untrusted scanner tokens and serialize 32-byte (<I Bb4s Bb4s Bb4s 6s I) ring publications through a cached 64-bit-safe Win32 CreateMutexW handle with bounded WaitForSingleObject timeout."
+      },
+      {
+        "id": "yielding-backpressure-gradient",
+        "description": "Publish a negative ARCHITECT gradient (< -50) when active tarpit descriptors reach >= 80% of max_connections (<= 256 ceiling), surfacing BACKPRESSURE_YIELDING on UniversalIronHUD without latching ARBITER."
+      },
+      {
+        "id": "arbiter-locked-503-shedding",
+        "description": "Immediately shed incoming and pre-drip tarpit connections with HTTP/1.1 503 Service Unavailable (LINGER_DRAIN SHUT_WR, idempotent st.shedding guard) and 0 .jsonl bucket writes whenever ARBITER == LOCKED (gradient >= 80) or ring CRC32 fails closed."
+      },
+      {
+        "id": "locked-export-and-governor-hold",
+        "description": "Hold threat_intel.jsonl atomic overwrites in transmuter.py (HOLD_ARBITER_LOCKED) and skip golden promotion in parts_inverter.py while ARBITER == LOCKED, enforcing effective intensity ceiling 9."
+      }
+    ]
+  }
+}

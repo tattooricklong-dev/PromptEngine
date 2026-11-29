@@ -1,0 +1,66 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Sandbox: Run Core Pipeline (Isolated)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/iron_prompt_engine/sandbox_runner.py",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "--memory-mb",
+        "512",
+        "--cpu-rate",
+        "25",
+        "--timeout-ms",
+        "15000",
+        "--",
+        "${workspaceFolder}/CoreExecutionPipeline.py"
+      ],
+      "console": "internalConsole",
+      "internalConsoleOptions": "openOnSessionStart",
+      "justMyCode": true,
+      "env": {
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONPATH": "${workspaceFolder}/src"
+      }
+    },
+    {
+      "name": "Direct: CoreExecutionPipeline (Self-Test)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/CoreExecutionPipeline.py",
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "console": "internalConsole",
+      "internalConsoleOptions": "openOnSessionStart",
+      "justMyCode": true,
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    },
+    {
+      "name": "Attach: Process ID",
+      "type": "debugpy",
+      "request": "attach",
+      "processId": "${command:pickProcess}",
+      "justMyCode": false
+    },
+    {
+      "name": "Rig: Interactive Prompt Driver",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_rig.py",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "Audit system memory bounds and isolate leak vectors"
+      ],
+      "console": "internalConsole",
+      "internalConsoleOptions": "openOnSessionStart",
+      "justMyCode": true,
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  ]
+}

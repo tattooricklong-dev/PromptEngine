@@ -1,0 +1,45 @@
+{
+  "id": "03-tarpit-threat-transmute",
+  "name": "03 Tarpit Threat-Intel Transmuter",
+  "version": "1.0.0",
+  "description": "Front-bench Rig pipeline governing live threat-intel capture, quarantine sanitization, 12B blake2b signature deduplication, and delta-idempotent parts_ledger.db inversion across lure_server.py, transmuter.py, and parts_inverter.py.",
+  "author": "Rick Long",
+  "category": "behavior",
+  "license": "MIT",
+  "engine": ">=1.0.0",
+  "tier": "declarative",
+  "intensity": 9,
+  "mode": "rig",
+  "bench_slot": 3,
+  "bench_intent": "Demonstrates live threat-intel transmutation from lure_server.py -> transmuter.py -> parts_inverter.py --threat-intel.",
+  "expected_hud_state": "NOMINAL -> QUARANTINE_FILTERED",
+  "pipeline_targets": [
+    "lure_server.py",
+    "transmuter.py",
+    "parts_inverter.py"
+  ],
+  "contributes": {
+    "rules": [
+      {
+        "id": "unsigned-crc32-verification",
+        "description": "Enforce unsigned 32-bit IEEE CRC32 (zlib.crc32(...) & 0xFFFFFFFF) verification on every raw .jsonl bucket capture and canonical threat_intel.jsonl summary; reject signed, hex, boolean, or tampered checksums."
+      },
+      {
+        "id": "bounded-payload-and-line-ceilings",
+        "description": "Enforce a strict 16KB (16,384-byte) socket payload ceiling (HTTP 413 with LINGER_DRAIN teardown) in lure_server.py and a 96KB (98,304-byte) raw bucket line ceiling with fh.peek(1) EOF verification in transmuter.py."
+      },
+      {
+        "id": "quarantine-events-isolation",
+        "description": "Isolate malformed UTF-8 wire sequences, ANSI/C0-C1 control characters, oversized bucket lines, and CRC32 mismatches into bounded quarantine_events rows (SQLite WAL, timeout=15.0, PRAGMA synchronous=NORMAL) before touching scanner_signatures."
+      },
+      {
+        "id": "blake2b-12b-signature-dedup",
+        "description": "Normalize double-percent-encoded paths, volatile query tokens, and scanner User-Agent families before deduplicating hostile probes by 12-byte (24-hex-char) blake2b digest."
+      },
+      {
+        "id": "delta-idempotent-parts-inversion",
+        "description": "Ingest verified threat_intel.jsonl exports into parts_ledger.db via threat_intel_cursors hit-count deltas at effective intensity ceiling 9 (Arbiter governor compliant) so repeated sweeps or atomic snapshot rewrites ingest 0 duplicate records."
+      }
+    ]
+  }
+}

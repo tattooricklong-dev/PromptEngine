@@ -1,0 +1,1 @@
+recursive-include src/iron_prompt_engine/rules.d *.json
