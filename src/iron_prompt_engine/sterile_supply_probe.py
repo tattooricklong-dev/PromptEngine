@@ -41,8 +41,15 @@ EMERGENCY_RESERVE_PCT = 0.10
 
 def get_clinical_connection(db_path: Optional[Path] = None) -> sqlite3.Connection:
     target = db_path or CLINICAL_DB_FILE
-    conn = sqlite3.connect(str(target))
-    conn.row_factory = sqlite3.Row
+    conn = sqlite3.connect(str(target), timeout=15.0)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=15000;")
+        conn.row_factory = sqlite3.Row
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 

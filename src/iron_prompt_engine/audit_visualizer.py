@@ -177,8 +177,10 @@ def read_last_n_from_sqlite(db_path: Path, n: int) -> list[str]:
     if not db_path.exists():
         return []
     import sqlite3
+    conn: sqlite3.Connection | None = None
     try:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=15.0)
+        conn.execute("PRAGMA busy_timeout=15000;")
         cursor = conn.cursor()
         cursor.execute("PRAGMA table_info(audit_events);")
         columns = [col[1] for col in cursor.fetchall()]
@@ -195,7 +197,6 @@ def read_last_n_from_sqlite(db_path: Path, n: int) -> list[str]:
         """
         cursor.execute(query, (n,))
         rows = cursor.fetchall()
-        conn.close()
 
         # Rows are newest first, reverse to show chronological order
         records = []
@@ -232,6 +233,9 @@ def read_last_n_from_sqlite(db_path: Path, n: int) -> list[str]:
     except Exception as e:
         print(f"{DIM}[*] SQLite read failed, falling back to JSONL: {e}{RESET}")
         return []
+    finally:
+        if conn is not None:
+            conn.close()
 
 
 def read_last_n_lines(file_path: Path, n: int) -> list[str]:

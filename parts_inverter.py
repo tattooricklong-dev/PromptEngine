@@ -80,51 +80,58 @@ SLOT_ORDER = (
 
 def resolve_effective_intensity(dial_value: int) -> tuple[int, bool]:
     """Enforces the 90% Arbiter ceiling: UI 10 maps to effective level 9 + burst flag."""
-    clamped = max(1, min(10, int(dial_value)))
-    burst_shutter = clamped == 10
-    effective = 9 if burst_shutter else clamped
-    return effective, burst_shutter
+    if isinstance(dial_value, bool):
+        raise TypeError("dial_value must be an integer, not bool")
+    raw_dial = int(dial_value)
+    if raw_dial >= 10:
+        return 9, True
+    return max(1, raw_dial), False
 
 
 def init_ledger(db_path: Path = LEDGER_DB) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=15.0)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS parts_inversion (
-            part_hash TEXT PRIMARY KEY,
-            slot_type TEXT NOT NULL,
-            hit_count INTEGER NOT NULL DEFAULT 1,
-            peak_dial INTEGER NOT NULL,
-            peak_effective INTEGER NOT NULL,
-            golden_flag INTEGER NOT NULL DEFAULT 0,
-            raw_fragment TEXT NOT NULL,
-            origin_refs TEXT NOT NULL,
-            updated_utc REAL NOT NULL
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=15000;")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS parts_inversion (
+                part_hash TEXT PRIMARY KEY,
+                slot_type TEXT NOT NULL,
+                hit_count INTEGER NOT NULL DEFAULT 1,
+                peak_dial INTEGER NOT NULL,
+                peak_effective INTEGER NOT NULL,
+                golden_flag INTEGER NOT NULL DEFAULT 0,
+                raw_fragment TEXT NOT NULL,
+                origin_refs TEXT NOT NULL,
+                updated_utc REAL NOT NULL
+            )
+            """
         )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS bucket_offsets (
-            bucket_name TEXT PRIMARY KEY,
-            last_offset INTEGER NOT NULL,
-            updated_utc REAL NOT NULL
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS bucket_offsets (
+                bucket_name TEXT PRIMARY KEY,
+                last_offset INTEGER NOT NULL,
+                updated_utc REAL NOT NULL
+            )
+            """
         )
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS threat_intel_cursors (
-            sig_hash TEXT PRIMARY KEY,
-            last_hit_count INTEGER NOT NULL,
-            updated_utc REAL NOT NULL
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS threat_intel_cursors (
+                sig_hash TEXT PRIMARY KEY,
+                last_hit_count INTEGER NOT NULL,
+                updated_utc REAL NOT NULL
+            )
+            """
         )
-        """
-    )
-    conn.commit()
+        conn.commit()
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 

@@ -26,11 +26,14 @@ from iron_prompt_engine.audit_sink import AuditSink
 from iron_prompt_engine.consumer_compiler import ConsumerCompiler
 import parts_inverter
 from triad_prefetch_medium import (
+    CRC_STRUCT,
     FRAME_SIZE,
     FRAME_STRUCT,
+    HEADER_STRUCT,
     Chamber,
     RecursivePrefetchMedium,
     SharedMemoryRing,
+    verify_frame_crc,
 )
 
 
@@ -562,6 +565,49 @@ class PartsInverterRingTests(unittest.TestCase):
             self.assertNotIn("ffffffffffff", skeleton)
         finally:
             conn.close()
+
+    def test_verify_frame_crc_and_busy_timeout_parity(self) -> None:
+        """Verifies verify_frame_crc on MSB-set CRC32 frames, bool guard on ceiling, and busy_timeout=15000."""
+        import array
+
+        self.assertEqual(HEADER_STRUCT.size, 28)
+        self.assertEqual(CRC_STRUCT.size, 4)
+
+        medium = RecursivePrefetchMedium(invariant_seed="CRC-HIGH-BIT")
+        high_frame = b""
+        for step in range(64):
+            medium.pulse(Chamber.ARCHITECT, f"seq:{step}", 45, "probe")
+            candidate = medium.pack_binary()
+            if CRC_STRUCT.unpack_from(candidate, 28)[0] >= 0x80000000:
+                high_frame = candidate
+                break
+        self.assertEqual(len(high_frame), 32)
+        self.assertTrue(verify_frame_crc(high_frame))
+        self.assertTrue(verify_frame_crc(bytearray(high_frame)))
+        self.assertTrue(verify_frame_crc(memoryview(high_frame)))
+        self.assertFalse(verify_frame_crc(high_frame[:31]))
+        self.assertFalse(verify_frame_crc(high_frame + b"\x00"))
+        self.assertFalse(verify_frame_crc(memoryview(array.array("I", [0] * 32))))
+
+        corrupt = bytearray(high_frame)
+        corrupt[31] ^= 0x01
+        self.assertFalse(verify_frame_crc(corrupt))
+
+        with self.assertRaises(TypeError):
+            parts_inverter.resolve_effective_intensity(True)
+        self.assertEqual(engine_gui.resolve_effective_intensity(10), (9, True))
+        self.assertEqual(engine_gui.resolve_effective_intensity(9), (9, False))
+
+        for conn_fn in (
+            lambda: parts_inverter.init_ledger(self.db_path),
+            lambda: engine_gui.open_parts_ledger(self.db_path),
+            lambda: ConsumerCompiler.open_parts_ledger(self.db_path),
+        ):
+            c = conn_fn()
+            try:
+                self.assertEqual(int(c.execute("PRAGMA busy_timeout;").fetchone()[0]), 15000)
+            finally:
+                c.close()
 
 
 if __name__ == "__main__":

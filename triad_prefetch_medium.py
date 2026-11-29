@@ -39,6 +39,18 @@ RING_IDX_STRUCT = struct.Struct(RING_IDX_FMT)
 FRAME_SIZE = FRAME_STRUCT.size  # 32 bytes
 
 
+def verify_frame_crc(frame: bytes | bytearray | memoryview) -> bool:
+    """Verifies exact 32-byte TCIP frame length and little-endian unsigned IEEE CRC32."""
+    if not isinstance(frame, (bytes, bytearray, memoryview)):
+        return False
+    raw = frame if isinstance(frame, memoryview) else memoryview(frame)
+    if raw.nbytes != FRAME_SIZE:
+        return False
+    expected = zlib.crc32(raw[:28]) & 0xFFFFFFFF
+    actual = int(CRC_STRUCT.unpack_from(raw, 28)[0])
+    return actual == expected
+
+
 class Chamber(IntEnum):
     ARCHITECT = 0     # Structure, synthesis, forward trajectory
     SHADOWSMITH = 1   # 180-degree inversion, stress-test, failure modes

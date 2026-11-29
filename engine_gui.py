@@ -43,9 +43,24 @@ def open_parts_ledger(db_path: Path = LEDGER_DB) -> sqlite3.Connection:
     """Opens parts_ledger.db with strict WAL, synchronous=NORMAL, and 15.0s timeout parity."""
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=15.0)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
+    try:
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=15000;")
+    except BaseException:
+        conn.close()
+        raise
     return conn
+
+
+def resolve_effective_intensity(dial_value: int) -> tuple[int, bool]:
+    """Enforces the 90% Arbiter ceiling: UI dial >= 10 -> (effective=9, burst_shutter=True)."""
+    if isinstance(dial_value, bool):
+        raise TypeError("dial_value must be an integer, not bool")
+    raw_dial = int(dial_value)
+    if raw_dial >= 10:
+        return 9, True
+    return max(1, raw_dial), False
 
 
 def estimate_intent_level(raw_text: str, db_path: Path | None = None) -> tuple[int, str]:
@@ -73,8 +88,9 @@ def estimate_intent_level(raw_text: str, db_path: Path | None = None) -> tuple[i
     # Optional floor from proven golden fragments in parts_ledger.db
     if db_path and db_path.exists():
         try:
-            conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=2.0)
+            conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=15.0)
             try:
+                conn.execute("PRAGMA busy_timeout=15000;")
                 row = conn.execute(
                     "SELECT MAX(peak_effective) FROM parts_inversion WHERE golden_flag = 1"
                 ).fetchone()
@@ -735,12 +751,13 @@ class PromptEngineApp(tk.Tk):
 
             if self.medium.slices[Chamber.ARBITER].state == SignalState.LOCKED:
                 self._publish_ring_pulse(Chamber.ARBITER, "recover:compile_ok", 10, "unlatched")
-            effective_level = 9 if current_level >= 10 else current_level
+            effective_level, burst_shutter = resolve_effective_intensity(current_level)
+            shutter_tag = "_shutter:1" if burst_shutter else ""
             self._publish_ring_pulse(
                 Chamber.ARCHITECT,
                 compiled,
                 effective_level * 10,
-                f"tier:{tier.lower()}_eff:{effective_level}",
+                f"tier:{tier.lower()}_eff:{effective_level}{shutter_tag}",
             )
 
             self.status_label.configure(

@@ -328,8 +328,13 @@ The user has provided a raw, everyday task. Your job is to deliver an exceptiona
         target = Path(db_path)
         target.parent.mkdir(parents=True, exist_ok=True)
         conn = sqlite3.connect(target, timeout=15.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA busy_timeout=15000;")
+        except BaseException:
+            conn.close()
+            raise
         return conn
 
     @classmethod
