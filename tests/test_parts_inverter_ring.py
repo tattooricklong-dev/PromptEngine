@@ -585,6 +585,16 @@ class PartsInverterRingTests(unittest.TestCase):
         self.assertTrue(verify_frame_crc(high_frame))
         self.assertTrue(verify_frame_crc(bytearray(high_frame)))
         self.assertTrue(verify_frame_crc(memoryview(high_frame)))
+
+        u32_valid = array.array("I")
+        u32_valid.frombytes(high_frame)
+        self.assertTrue(verify_frame_crc(memoryview(u32_valid)))
+        u32_bad = array.array("I", u32_valid)
+        u32_bad[-1] ^= 0x01
+        self.assertFalse(verify_frame_crc(memoryview(u32_bad)))
+
+        self.assertFalse(verify_frame_crc(memoryview(high_frame).cast("B", shape=[4, 8])))
+        self.assertFalse(verify_frame_crc(memoryview(bytearray(64))[::2]))
         self.assertFalse(verify_frame_crc(high_frame[:31]))
         self.assertFalse(verify_frame_crc(high_frame + b"\x00"))
         self.assertFalse(verify_frame_crc(memoryview(array.array("I", [0] * 32))))
